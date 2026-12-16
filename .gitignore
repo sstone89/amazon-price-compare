@@ -1,0 +1,9 @@
+# Never commit secrets or cached API responses
+.env
+.env.*
+*.key
+*secret*
+.cache/
+__pycache__/
+*.pyc
+.DS_Store
