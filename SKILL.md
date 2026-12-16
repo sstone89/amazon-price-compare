@@ -7,13 +7,13 @@ description: Comparison shop Amazon for one keyword like a sharp human shopper w
 
 One keyword in. Out: the cheapest product that has every feature the category expects, plus what the shopper would have paid by clicking the first ad.
 
-Runs on the user's own Canopy account (canopyapi.co). Free plan: 100 requests a month, no card.
+Runs on the user's own Canopy account (canopyapi.co). Free plan: 100 requests a month (about 10 searches).
 
 ## Setup (first run only)
 
 The first time, `compare.py` answers `{"error": "no_key", ...}`. Walk the user through setup, then carry on with their search in the same turn:
 
-1. Tell them, in one short message: "First run. Canopy is the free data service this uses (100 searches' worth a month, no card). I'm opening their sign-up page now. Sign up, copy your API key from the dashboard, and paste it into the box that pops up. It shows as dots, and it stays on your computer."
+1. Tell them, in one short message: "First run. Canopy is the free data service this uses (the free plan covers about 10 searches a month). I'm opening their sign-up page now. Sign up, copy your API key from the dashboard, and paste it into the box that pops up. It shows as dots, and it stays on your computer."
 2. Run `python3 "<skill-dir>/compare.py" setup`. It opens the sign-up page and shows a hidden paste box (macOS), then saves the key to `~/.config/amazon-price-compare/canopy_key` (only the user can read it).
 3. If it answers `needs_terminal` (not a Mac, no window), give the user the exact command from its message to run in their own terminal, and wait.
 4. On `saved`, run the search they asked for.
