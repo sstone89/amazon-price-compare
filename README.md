@@ -30,20 +30,14 @@ Sponsored listings are ignored unless they are the right product **and** cheaper
 
 You need [Claude Code](https://claude.com/claude-code) and Python 3 (no extra packages).
 
-1. **Get a free Canopy API key.** Sign up at [canopyapi.co](https://www.canopyapi.co). The free plan gives 100 requests a month and needs no credit card. Copy your key from the [dashboard](https://www.canopyapi.co/dashboard).
-
-2. **Save the key in your own terminal** (never paste it into a chat or a file in this repo):
-   ```bash
-   echo 'export CANOPY_API_KEY="paste-key-here"' >> ~/.zshrc && source ~/.zshrc
-   ```
-   On bash, use `~/.bashrc` instead.
-
-3. **Install the skill:**
+1. **Install the skill:**
    ```bash
    git clone https://github.com/sstone89/amazon-price-compare.git ~/.claude/skills/amazon-price-compare
    ```
+2. **Run it:** open Claude Code and type `/amazon-price-compare cordless vacuum` (or anything).
+3. **First run only:** Claude opens Canopy's sign-up page. Sign up free (100 requests a month, no credit card), copy your API key from the dashboard, and paste it into the box that pops up. The box shows dots, and the key is saved on your computer only. Then the search runs.
 
-4. Open Claude Code and type `/amazon-price-compare <anything>`.
+Not on a Mac? Claude gives you one command to paste in your own terminal instead. Already have a key? `export CANOPY_API_KEY="..."` works too.
 
 ## Cost
 
@@ -51,7 +45,8 @@ One search uses about 9 requests (1 search + up to 8 product pages, up to 3 more
 
 ## Security and privacy
 
-- Your key is read from the `CANOPY_API_KEY` environment variable and sent only to `https://rest.canopyapi.co`. It is never written to disk or printed.
+- Your key is read from `CANOPY_API_KEY`, or from `~/.config/amazon-price-compare/canopy_key` (readable only by you), and sent only to `https://rest.canopyapi.co`. It never goes through the chat and is never printed.
+- To replace it: `python3 ~/.claude/skills/amazon-price-compare/compare.py setup --force`.
 - Cached responses are stored in `~/.cache/amazon-price-compare` on your machine. They contain public product data only.
 - No third-party Python packages. The script uses the standard library only.
 - If your key is ever exposed (a screenshot, a commit, a screen share), regenerate it from the Canopy dashboard.

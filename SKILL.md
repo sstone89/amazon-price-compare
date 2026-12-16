@@ -11,15 +11,20 @@ Runs on the user's own Canopy account (canopyapi.co). Free plan: 100 requests a 
 
 ## Setup (first run only)
 
-Use one of these, in this order:
+The first time, `compare.py` answers `{"error": "no_key", ...}`. Walk the user through setup, then carry on with their search in the same turn:
 
-1. **Key in the shell.** If `CANOPY_API_KEY` is set, use `compare.py` (below).
-2. **Canopy connector.** If the session has Canopy MCP tools (`search_amazon_products`, `get_amazon_product`), use them instead and apply the same rules. Results are the same fields.
-3. **Neither:** stop and tell the user to sign up free at https://www.canopyapi.co, copy the key from https://www.canopyapi.co/dashboard, and run in their own terminal:
-   ```bash
-   echo 'export CANOPY_API_KEY="paste-key-here"' >> ~/.zshrc && source ~/.zshrc
-   ```
-   Never ask for the key in chat. Never type it anywhere yourself.
+1. Tell them, in one short message: "First run. Canopy is the free data service this uses (100 searches' worth a month, no card). I'm opening their sign-up page now. Sign up, copy your API key from the dashboard, and paste it into the box that pops up. It shows as dots, and it stays on your computer."
+2. Run `python3 "<skill-dir>/compare.py" setup`. It opens the sign-up page and shows a hidden paste box (macOS), then saves the key to `~/.config/amazon-price-compare/canopy_key` (only the user can read it).
+3. If it answers `needs_terminal` (not a Mac, no window), give the user the exact command from its message to run in their own terminal, and wait.
+4. On `saved`, run the search they asked for.
+
+If a browser tool is available, you may open the sign-up page in it and walk them to the API key on the dashboard. Leave signing up, any password or verification code, and copying the key to the user.
+
+Never ask for the key in chat, never read it off a page, and never type it anywhere yourself. If the user pastes a key into the chat anyway, don't repeat it. Run setup so it's saved properly, and suggest they regenerate the key in the Canopy dashboard later, since chats are stored.
+
+If the session has Canopy MCP tools (`search_amazon_products`, `get_amazon_product`) and no key is saved, you can use those instead with the same rules.
+
+A 401 later means the key was replaced or revoked: run `compare.py setup --force`.
 
 ## Request budget
 

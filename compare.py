@@ -10,7 +10,7 @@ Options: --domain US|UK|CA|DE|...  (default US), --pages N on search (1 request 
 Responses are cached for 24 hours in ~/.cache/amazon-price-compare, so re-running
 the same search or ASIN costs nothing.
 
-Needs CANOPY_API_KEY in the environment.
+Needs a Canopy API key: CANOPY_API_KEY in the environment, or saved once with `compare.py setup`.
 """
 import argparse
 import hashlib
@@ -57,7 +57,7 @@ def fetch(path, params, key, fatal=True):
             data = json.load(r)
     except urllib.error.HTTPError as e:
         if e.code in (401, 402, 429) or fatal:
-            msg = {401: "API key rejected. Check CANOPY_API_KEY.",
+            msg = {401: "API key rejected. Run compare.py setup --force to paste a new one.",
                    402: "Out of Canopy credits (free plan used up for this month).",
                    429: "Canopy rate limit hit. Wait a minute and retry."}.get(e.code, e.read().decode()[:300])
             sys.exit(f"Canopy error {e.code}: {msg}")
@@ -239,9 +239,73 @@ def cmd_details(a, key):
                       "requests": REQUESTS}, indent=2, ensure_ascii=False))
 
 
+KEY_FILE = os.path.join(os.path.expanduser("~"), ".config", "amazon-price-compare", "canopy_key")
+SIGNUP_URL = "https://www.canopyapi.co/dashboard"
+
+
+def load_key():
+    key = os.environ.get("CANOPY_API_KEY", "").strip()
+    if key:
+        return key
+    try:
+        with open(KEY_FILE) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def save_key(key):
+    os.makedirs(os.path.dirname(KEY_FILE), mode=0o700, exist_ok=True)
+    fd = os.open(KEY_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(key.strip() + "\n")
+    os.chmod(KEY_FILE, 0o600)
+
+
+def ask_key_hidden():
+    """Ask for the key without it ever showing on screen or in a chat."""
+    if sys.platform == "darwin":
+        import subprocess
+        script = ('text returned of (display dialog "Paste your Canopy API key. It shows as dots and is saved on this computer only." '
+                  'default answer "" with hidden answer with title "amazon-price-compare setup" '
+                  'buttons {"Cancel", "Save"} default button "Save")')
+        r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    if sys.stdin.isatty():
+        import getpass
+        return getpass.getpass("Paste your Canopy API key (hidden): ").strip()
+    return None  # no way to ask privately from here
+
+
+def cmd_setup(a):
+    if load_key() and not a.force:
+        print(json.dumps({"setup": "already_done", "key_file": KEY_FILE}))
+        return
+    if not a.no_browser:
+        import webbrowser
+        webbrowser.open(SIGNUP_URL)
+    key = ask_key_hidden()
+    if key is None:
+        print(json.dumps({"setup": "needs_terminal",
+                          "message": "Run this in your own terminal to paste the key privately: "
+                                     f"python3 \"{os.path.abspath(__file__)}\" setup --no-browser"}))
+        sys.exit(2)
+    if not key:
+        print(json.dumps({"setup": "cancelled"}))
+        sys.exit(1)
+    if len(key) < 16 or any(c.isspace() for c in key):
+        print(json.dumps({"setup": "invalid", "message": "That doesn't look like a Canopy API key. Run setup again."}))
+        sys.exit(1)
+    save_key(key)
+    print(json.dumps({"setup": "saved", "key_file": KEY_FILE}))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    st = sub.add_parser("setup", help="first run: open Canopy sign-up and save your key privately")
+    st.add_argument("--no-browser", action="store_true")
+    st.add_argument("--force", action="store_true", help="replace a saved key")
     s = sub.add_parser("search")
     s.add_argument("keyword")
     s.add_argument("--pages", type=int, default=1)
@@ -251,10 +315,12 @@ def main():
     d.add_argument("--domain", default="US")
     a = ap.parse_args()
 
-    key = os.environ.get("CANOPY_API_KEY", "").strip()
+    if a.cmd == "setup":
+        return cmd_setup(a)
+    key = load_key()
     if not key:
-        sys.exit("CANOPY_API_KEY is not set. Get a free key at https://www.canopyapi.co/dashboard "
-                 "and run: export CANOPY_API_KEY=\"your-key\"")
+        print(json.dumps({"error": "no_key", "next": f"python3 \"{os.path.abspath(__file__)}\" setup"}))
+        sys.exit(3)
     (cmd_search if a.cmd == "search" else cmd_details)(a, key)
 
 
